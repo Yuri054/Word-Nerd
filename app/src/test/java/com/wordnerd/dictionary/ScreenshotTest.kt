@@ -29,7 +29,9 @@ class ScreenshotTest {
     }
 
     @Test fun everyThemeHasPlentyOfWords() {
-        com.wordnerd.dictionary.data.Category.entries.forEach { c ->
+        // My Words holds only what the user adds, so it starts empty.
+        com.wordnerd.dictionary.data.Category.entries
+            .filter { it != com.wordnerd.dictionary.data.Category.MY_WORDS }.forEach { c ->
             val n = ALL_WORDS.count { it.category == c }
             org.junit.Assert.assertTrue("${c.label} has only " + n, n >= 15)
         }

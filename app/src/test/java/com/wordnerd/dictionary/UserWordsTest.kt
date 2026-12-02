@@ -71,7 +71,7 @@ class UserWordsTest {
             .putExtra(WordDraft.EXTRA_WORD, "Quiddity")
             .putExtra(WordDraft.EXTRA_DEFINITION, "The essential nature of a thing.")
             .putExtra(WordDraft.EXTRA_SOURCE, "Endurance by Alfred Lansing")
-        rule.activity.onNewIntent(intent)
+        rule.activityRule.scenario.onActivity { it.onNewIntent(intent) }
         rule.waitForIdle()
         rule.onNodeWithText("Found in Endurance by Alfred Lansing").assertExists()
         rule.onNodeWithText("Save").performClick()
