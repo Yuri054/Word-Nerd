@@ -1,6 +1,7 @@
 package com.wordnerd.dictionary.data
 
 import android.content.Context
+import android.content.Intent
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -114,6 +115,21 @@ data class WordDraft(
         const val EXTRA_ORIGIN = "origin"
         const val EXTRA_EXAMPLE = "example"
         const val EXTRA_SOURCE = "source"
+
+        /** The word in an [ACTION_ADD_WORD] intent, or null for any other intent. */
+        fun fromIntent(intent: Intent): WordDraft? {
+            if (intent.action != ACTION_ADD_WORD) return null
+            fun s(key: String) = intent.getStringExtra(key).orEmpty()
+            return WordDraft(
+                word = s(EXTRA_WORD),
+                pronunciation = s(EXTRA_PRONUNCIATION),
+                partOfSpeech = s(EXTRA_PART_OF_SPEECH),
+                definition = s(EXTRA_DEFINITION),
+                origin = s(EXTRA_ORIGIN),
+                example = s(EXTRA_EXAMPLE),
+                source = s(EXTRA_SOURCE),
+            ).takeIf { it.word.isNotBlank() }
+        }
 
         fun fromWord(w: Word) = WordDraft(w.word, w.pronunciation, w.partOfSpeech, w.definition, w.origin, w.example, w.source)
     }

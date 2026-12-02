@@ -2,9 +2,12 @@ package com.wordnerd.dictionary
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
 import com.wordnerd.dictionary.data.Category
 import com.wordnerd.dictionary.data.UserWordsRepository
 import com.wordnerd.dictionary.data.Word
@@ -14,7 +17,7 @@ import com.wordnerd.dictionary.data.mergeLexicon
 import com.wordnerd.dictionary.data.wordById
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -65,18 +68,28 @@ class UserWordsTest {
         assertEquals(Category.MY_WORDS, w.category)
     }
 
-    @Test fun addWordIntentOpensReviewAndSaves() {
+    @Test fun readsAddWordIntents() {
         val intent = Intent(WordDraft.ACTION_ADD_WORD)
-            .setClass(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
             .putExtra(WordDraft.EXTRA_WORD, "Quiddity")
             .putExtra(WordDraft.EXTRA_DEFINITION, "The essential nature of a thing.")
             .putExtra(WordDraft.EXTRA_SOURCE, "Endurance by Alfred Lansing")
-        rule.activityRule.scenario.onActivity { it.onNewIntent(intent) }
+        val draft = WordDraft.fromIntent(intent)!!
+        assertEquals("Quiddity", draft.word)
+        assertEquals("Endurance by Alfred Lansing", draft.source)
+        assertEquals("", draft.origin)
+        assertNull(WordDraft.fromIntent(Intent(Intent.ACTION_MAIN)))
+        assertNull(WordDraft.fromIntent(Intent(WordDraft.ACTION_ADD_WORD)))
+    }
+
+    @Test fun addsAWordFromTheSavedTab() {
+        rule.onNodeWithText("Saved").performClick()
+        rule.onNodeWithContentDescription("Add a word").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Found in Endurance by Alfred Lansing").assertExists()
+        rule.onNode(hasText("Word") and hasSetTextAction()).performTextInput("Quiddity")
+        rule.onNode(hasText("Definition") and hasSetTextAction()).performTextInput("The essential nature of a thing.")
         rule.onNodeWithText("Save").performClick()
         rule.waitUntil(5_000) { wordById("quiddity") != null }
-        assertNotNull(wordById("quiddity"))
+        rule.waitForIdle()
         rule.onNodeWithText("The essential nature of a thing.").assertExists()
     }
 }

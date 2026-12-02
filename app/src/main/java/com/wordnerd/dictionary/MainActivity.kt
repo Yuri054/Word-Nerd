@@ -85,19 +85,7 @@ class MainActivity : ComponentActivity() {
         intent.draftExtra()?.let { incomingDraft.value = it }
     }
 
-    private fun Intent.draftExtra(): WordDraft? {
-        if (action != WordDraft.ACTION_ADD_WORD) return null
-        fun s(key: String) = getStringExtra(key).orEmpty()
-        return WordDraft(
-            word = s(WordDraft.EXTRA_WORD),
-            pronunciation = s(WordDraft.EXTRA_PRONUNCIATION),
-            partOfSpeech = s(WordDraft.EXTRA_PART_OF_SPEECH),
-            definition = s(WordDraft.EXTRA_DEFINITION),
-            origin = s(WordDraft.EXTRA_ORIGIN),
-            example = s(WordDraft.EXTRA_EXAMPLE),
-            source = s(WordDraft.EXTRA_SOURCE),
-        ).takeIf { it.word.isNotBlank() }
-    }
+    private fun Intent.draftExtra(): WordDraft? = WordDraft.fromIntent(this)
 
     private fun Intent.wordExtra(): String? = getStringExtra(DailyWordNotifier.EXTRA_WORD_ID)
 }
