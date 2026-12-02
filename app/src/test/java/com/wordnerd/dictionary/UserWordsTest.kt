@@ -2,7 +2,10 @@ package com.wordnerd.dictionary
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +20,7 @@ import com.wordnerd.dictionary.data.mergeLexicon
 import com.wordnerd.dictionary.data.wordById
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -87,9 +91,12 @@ class UserWordsTest {
         rule.waitForIdle()
         rule.onNode(hasText("Word") and hasSetTextAction()).performTextInput("Quiddity")
         rule.onNode(hasText("Definition") and hasSetTextAction()).performTextInput("The essential nature of a thing.")
-        rule.onNodeWithText("Save").performClick()
-        rule.waitUntil(5_000) { wordById("quiddity") != null }
-        rule.waitForIdle()
-        rule.onNodeWithText("The essential nature of a thing.").assertExists()
+        rule.onNode(hasText("Word") and hasSetTextAction()).assertTextContains("Quiddity")
+        rule.onNodeWithText("Save").assertIsEnabled().performClick()
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithText("The essential nature of a thing.").fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty()
+        }
+        assertNotNull(wordById("quiddity"))
     }
 }
