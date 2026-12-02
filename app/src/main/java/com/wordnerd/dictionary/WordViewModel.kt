@@ -62,16 +62,26 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
         data object Invalid : SaveResult
     }
 
-    /** Saves the current draft as one of the user's words. */
-    suspend fun saveDraft(): SaveResult {
-        val word = _draft.value.toWord()
-        if (word.word.isEmpty() || word.definition.isEmpty()) return SaveResult.Invalid
-        if (isBuiltInWord(word.id)) return SaveResult.AlreadyBuiltIn(word.id)
-        userRepo.save(word)
-        // Make it visible to wordById() straight away, before DataStore re-emits.
-        UserLexicon.set(UserLexicon.words.value.filter { it.id != word.id } + word)
-        _draft.value = WordDraft()
-        return SaveResult.Saved(word)
+    /**
+     * Saves the current draft as one of the user's words. [onResult] runs on
+     * the main thread, so it can navigate.
+     */
+    fun saveDraft(onResult: (SaveResult) -> Unit) {
+        viewModelScope.launch {
+            val word = _draft.value.toWord()
+            val result = when {
+                word.word.isEmpty() || word.definition.isEmpty() -> SaveResult.Invalid
+                isBuiltInWord(word.id) -> SaveResult.AlreadyBuiltIn(word.id)
+                else -> {
+                    userRepo.save(word)
+                    // Make it visible to wordById() straight away, before DataStore re-emits.
+                    UserLexicon.set(UserLexicon.words.value.filter { it.id != word.id } + word)
+                    _draft.value = WordDraft()
+                    SaveResult.Saved(word)
+                }
+            }
+            onResult(result)
+        }
     }
 
     fun removeUserWord(id: String) = viewModelScope.launch {

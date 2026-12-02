@@ -28,7 +28,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -36,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.wordnerd.dictionary.WordViewModel
 import com.wordnerd.dictionary.data.Word
 import com.wordnerd.dictionary.data.wordById
-import kotlinx.coroutines.launch
 
 /** Review and save a word, typed in here or sent from another app. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,13 +45,12 @@ fun AddWordScreen(
     onSaved: (Word) -> Unit,
 ) {
     val draft by vm.draft.collectAsState()
-    val scope = rememberCoroutineScope()
     var duplicateOf by remember { mutableStateOf<Word?>(null) }
     val existing = remember(draft.word) { wordById(draft.word.trim().lowercase()) }
     val canSave = draft.word.isNotBlank() && draft.definition.isNotBlank()
 
-    fun save() = scope.launch {
-        when (val r = vm.saveDraft()) {
+    fun save() = vm.saveDraft { r ->
+        when (r) {
             is WordViewModel.SaveResult.Saved -> onSaved(r.word)
             is WordViewModel.SaveResult.AlreadyBuiltIn -> duplicateOf = wordById(r.id)
             WordViewModel.SaveResult.Invalid -> Unit
