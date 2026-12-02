@@ -49,7 +49,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wordnerd.dictionary.WordViewModel
-import com.wordnerd.dictionary.data.ALL_WORDS
+import com.wordnerd.dictionary.data.mergeLexicon
 import com.wordnerd.dictionary.data.Category
 import com.wordnerd.dictionary.data.Word
 import com.wordnerd.dictionary.ui.components.UpdateBanner
@@ -68,6 +68,7 @@ fun TodayScreen(
     onOpenHistory: () -> Unit,
 ) {
     val favorites by vm.favorites.collectAsState()
+    val myWords by vm.userWords.collectAsState()
     val discover by vm.discover.collectAsState()
     val update by vm.update.collectAsState()
     val bannerDismissed by vm.updateBannerDismissed.collectAsState()
@@ -163,8 +164,9 @@ fun TodayScreen(
                     modifier = Modifier.padding(start = 4.dp, top = 12.dp),
                 )
             }
-            items(Category.entries) { cat ->
-                CategoryCard(cat, ALL_WORDS.count { it.category == cat }) { onOpenCategory(cat) }
+            val lexicon = mergeLexicon(myWords)
+            items(Category.entries.filter { c -> c != Category.MY_WORDS || myWords.isNotEmpty() }) { cat ->
+                CategoryCard(cat, lexicon.count { it.category == cat }) { onOpenCategory(cat) }
             }
         }
     }

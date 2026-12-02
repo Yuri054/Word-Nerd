@@ -101,7 +101,13 @@ fun BrowseScreen(vm: WordViewModel, onOpenWord: (Word) -> Unit) {
         }
 
         if (results.isEmpty()) {
-            EmptyState(
+            if (category == Category.MY_WORDS && query.isBlank()) {
+                EmptyState(
+                    icon = Category.MY_WORDS.icon,
+                    title = "No words of your own yet",
+                    body = "Add one with the + on the Saved tab, or send words you find while reading from Buchmory.",
+                )
+            } else EmptyState(
                 icon = Icons.Outlined.SearchOff,
                 title = "No words found",
                 body = "Try another spelling, or search for a meaning like \"sleep\" or \"rain\".",

@@ -17,11 +17,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,10 +39,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -51,7 +58,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wordnerd.dictionary.WordViewModel
-import com.wordnerd.dictionary.data.ALL_WORDS
+import com.wordnerd.dictionary.data.lexicon
 import com.wordnerd.dictionary.data.Word
 import com.wordnerd.dictionary.ui.components.FavoriteButton
 import com.wordnerd.dictionary.ui.components.shareWord
@@ -66,14 +73,17 @@ fun WordDetailScreen(
     onBack: () -> Unit,
     onOpenWord: (Word) -> Unit,
     onOpenCategory: () -> Unit,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
+    var confirmDelete by remember { mutableStateOf(false) }
     val favorites by vm.favorites.collectAsState()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val related = remember(word) {
-        ALL_WORDS.filter { it.category == word.category && it != word }.shuffled().take(8)
+        lexicon().filter { it.category == word.category && it != word }.shuffled().take(8)
     }
 
     Scaffold(
@@ -87,6 +97,12 @@ fun WordDetailScreen(
                     }
                 },
                 actions = {
+                    if (word.isUserAdded) {
+                        IconButton(onClick = onEdit) { Icon(Icons.Outlined.Edit, contentDescription = "Edit") }
+                        IconButton(onClick = { confirmDelete = true }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Remove")
+                        }
+                    }
                     IconButton(onClick = {
                         clipboard.setText(AnnotatedString("${word.word}: ${word.definition}"))
                         scope.launch { snackbar.showSnackbar("Copied to clipboard") }
@@ -120,7 +136,7 @@ fun WordDetailScreen(
                             Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = "Pronounce")
                         }
                         Spacer(Modifier.width(12.dp))
-                        Text(
+                        if (word.pronunciation.isNotBlank()) Text(
                             "/${word.pronunciation}/",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -128,7 +144,9 @@ fun WordDetailScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SuggestionChip(onClick = {}, label = { Text(word.partOfSpeech) })
+                        if (word.partOfSpeech.isNotBlank()) {
+                            SuggestionChip(onClick = {}, label = { Text(word.partOfSpeech) })
+                        }
                         AssistChip(
                             onClick = onOpenCategory,
                             label = { Text(word.category.label) },
@@ -144,7 +162,7 @@ fun WordDetailScreen(
                     Text(word.definition, style = MaterialTheme.typography.titleLarge)
                 }
             }
-            item {
+            if (word.example.isNotBlank()) item {
                 Section(Icons.Outlined.FormatQuote, "In a sentence") {
                     Text(
                         "“${word.example}”",
@@ -154,9 +172,14 @@ fun WordDetailScreen(
                     )
                 }
             }
-            item {
+            if (word.origin.isNotBlank()) item {
                 Section(Icons.Outlined.History, "Origin") {
                     Text(word.origin, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (word.source.isNotBlank()) item {
+                Section(Icons.Outlined.AutoStories, "Found in") {
+                    Text(word.source, style = MaterialTheme.typography.bodyLarge)
                 }
             }
             if (related.isNotEmpty()) {
@@ -190,6 +213,18 @@ fun WordDetailScreen(
                 }
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Remove ${word.word}?") },
+            text = { Text("It will be removed from My Words and your saved words.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
     }
 }
 

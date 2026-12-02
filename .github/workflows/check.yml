@@ -1,0 +1,21 @@
+# Builds the app and runs the tests without publishing anything.
+name: Check
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - name: Unit and screenshot tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon

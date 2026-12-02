@@ -2,6 +2,7 @@ package com.wordnerd.dictionary.data
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Favorite
@@ -26,6 +27,9 @@ enum class Category(val label: String, val icon: ImageVector) {
     MISCHIEF("Mischief & Nonsense", Icons.Outlined.TheaterComedy),
     MIND("Mind & Thought", Icons.Outlined.Psychology),
     EPONYMS("Words from Names", Icons.Outlined.HistoryEdu),
+
+    /** Words the user added, by hand or sent from another app such as Buchmory. */
+    MY_WORDS("My Words", Icons.Outlined.EditNote),
 }
 
 data class Word(
@@ -36,7 +40,11 @@ data class Word(
     val origin: String,
     val example: String,
     val category: Category,
+    /** Where a word you added was found, e.g. "Endurance by Alfred Lansing". */
+    val source: String = "",
 ) {
+    val isUserAdded: Boolean get() = category == Category.MY_WORDS
+
     /** Stable identifier used for navigation and favourites. */
     val id: String get() = word.lowercase()
     val initial: Char get() = word.first().uppercaseChar()

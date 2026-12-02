@@ -497,7 +497,17 @@ val ALL_WORDS: List<Word> =
 
 private val BY_ID: Map<String, Word> = ALL_WORDS.associateBy { it.id }
 
-fun wordById(id: String): Word? = BY_ID[id]
+fun wordById(id: String): Word? = BY_ID[id] ?: UserLexicon.byId(id)
+
+/** True if [id] is one of the app's own words (not one the user added). */
+fun isBuiltInWord(id: String): Boolean = id in BY_ID
+
+/** The built-in words plus the user's own, sorted alphabetically. */
+fun lexicon(): List<Word> = mergeLexicon(UserLexicon.words.value)
+
+fun mergeLexicon(userWords: List<Word>): List<Word> =
+    if (userWords.isEmpty()) ALL_WORDS
+    else (ALL_WORDS + userWords.filter { it.id !in BY_ID }).sortedBy { it.word.lowercase() }
 
 private val DAILY_ORDER: List<Word> by lazy { ALL_WORDS.shuffled(Random(20261123)) }
 

@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -32,7 +33,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.wordnerd.dictionary.data.WordDraft
 import com.wordnerd.dictionary.data.wordById
+import com.wordnerd.dictionary.ui.screens.AddWordScreen
 import com.wordnerd.dictionary.ui.screens.BrowseScreen
 import com.wordnerd.dictionary.ui.screens.HistoryScreen
 import com.wordnerd.dictionary.notifications.DailyWordNotifier
@@ -46,14 +49,25 @@ class MainActivity : ComponentActivity() {
     /** Word to open, set when the app is launched from the daily notification. */
     private val deepLinkWord = mutableStateOf<String?>(null)
 
+    /** A word another app (e.g. Buchmory) asked us to add. */
+    private val incomingDraft = mutableStateOf<WordDraft?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) deepLinkWord.value = intent.wordExtra()
+        if (savedInstanceState == null) {
+            deepLinkWord.value = intent.wordExtra()
+            incomingDraft.value = intent.draftExtra()
+        }
         setContent {
             WordNerdTheme {
-                WordNerdApp(deepLinkWord = deepLinkWord.value, onDeepLinkHandled = { deepLinkWord.value = null })
+                WordNerdApp(
+                    deepLinkWord = deepLinkWord.value,
+                    onDeepLinkHandled = { deepLinkWord.value = null },
+                    incomingDraft = incomingDraft.value,
+                    onDraftHandled = { incomingDraft.value = null },
+                )
             }
         }
     }
@@ -68,6 +82,21 @@ class MainActivity : ComponentActivity() {
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.wordExtra()?.let { deepLinkWord.value = it }
+        intent.draftExtra()?.let { incomingDraft.value = it }
+    }
+
+    private fun Intent.draftExtra(): WordDraft? {
+        if (action != WordDraft.ACTION_ADD_WORD) return null
+        fun s(key: String) = getStringExtra(key).orEmpty()
+        return WordDraft(
+            word = s(WordDraft.EXTRA_WORD),
+            pronunciation = s(WordDraft.EXTRA_PRONUNCIATION),
+            partOfSpeech = s(WordDraft.EXTRA_PART_OF_SPEECH),
+            definition = s(WordDraft.EXTRA_DEFINITION),
+            origin = s(WordDraft.EXTRA_ORIGIN),
+            example = s(WordDraft.EXTRA_EXAMPLE),
+            source = s(WordDraft.EXTRA_SOURCE),
+        ).takeIf { it.word.isNotBlank() }
     }
 
     private fun Intent.wordExtra(): String? = getStringExtra(DailyWordNotifier.EXTRA_WORD_ID)
@@ -84,6 +113,8 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 private fun WordNerdApp(
     deepLinkWord: String?,
     onDeepLinkHandled: () -> Unit,
+    incomingDraft: WordDraft?,
+    onDraftHandled: () -> Unit,
     vm: WordViewModel = viewModel(),
 ) {
     val nav = rememberNavController()
@@ -96,10 +127,21 @@ private fun WordNerdApp(
         restoreState = true
     }
     fun openWord(id: String) = nav.navigate("word/$id")
+    fun addWord(draft: WordDraft) {
+        vm.startDraft(draft)
+        nav.navigate("add") { launchSingleTop = true }
+    }
 
     LaunchedEffect(deepLinkWord) {
         if (deepLinkWord != null && wordById(deepLinkWord) != null) openWord(deepLinkWord)
         if (deepLinkWord != null) onDeepLinkHandled()
+    }
+
+    LaunchedEffect(incomingDraft) {
+        if (incomingDraft != null) {
+            addWord(incomingDraft)
+            onDraftHandled()
+        }
     }
 
     Scaffold(
@@ -134,14 +176,33 @@ private fun WordNerdApp(
             }
             composable("settings") { SettingsScreen(vm, onBack = { nav.popBackStack() }) }
             composable(Tab.BROWSE.route) { BrowseScreen(vm) { openWord(it.id) } }
-            composable(Tab.SAVED.route) { SavedScreen(vm) { openWord(it.id) } }
+            composable(Tab.SAVED.route) {
+                SavedScreen(vm, onAddWord = { addWord(WordDraft()) }) { openWord(it.id) }
+            }
+            composable("add") {
+                AddWordScreen(
+                    vm,
+                    onClose = { nav.popBackStack() },
+                    onSaved = { word ->
+                        nav.navigate("word/${word.id}") { popUpTo("add") { inclusive = true } }
+                    },
+                )
+            }
             composable("word/{id}") { back ->
-                val word = back.arguments?.getString("id")?.let(::wordById) ?: return@composable
+                // Read user words so this page appears once they've loaded from storage.
+                val userWords by vm.userWords.collectAsState()
+                val id = back.arguments?.getString("id")
+                val word = id?.let { i -> wordById(i) ?: userWords.firstOrNull { it.id == i } } ?: return@composable
                 WordDetailScreen(
                     word, vm,
                     onBack = { nav.popBackStack() },
                     onOpenWord = { openWord(it.id) },
                     onOpenCategory = { vm.setQuery(""); vm.setCategory(word.category); goTab(Tab.BROWSE) },
+                    onEdit = { addWord(WordDraft.fromWord(word)) },
+                    onDelete = {
+                        vm.removeUserWord(word.id)
+                        nav.popBackStack()
+                    },
                 )
             }
         }

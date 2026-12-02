@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -30,20 +32,31 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wordnerd.dictionary.WordViewModel
-import com.wordnerd.dictionary.data.ALL_WORDS
+import com.wordnerd.dictionary.data.mergeLexicon
 import com.wordnerd.dictionary.data.Word
 import com.wordnerd.dictionary.ui.components.WordListItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SavedScreen(vm: WordViewModel, onOpenWord: (Word) -> Unit) {
+fun SavedScreen(vm: WordViewModel, onAddWord: () -> Unit, onOpenWord: (Word) -> Unit) {
     val favorites by vm.favorites.collectAsState()
-    val saved = ALL_WORDS.filter { it.id in favorites }
+    val mine by vm.userWords.collectAsState()
+    val saved = mergeLexicon(mine).filter { it.id in favorites }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { LargeTopAppBar(title = { Text("Saved words") }, scrollBehavior = scroll) },
+        topBar = {
+            LargeTopAppBar(
+                title = { Text("Saved words") },
+                actions = {
+                    IconButton(onClick = onAddWord) {
+                        Icon(Icons.Outlined.Add, contentDescription = "Add a word")
+                    }
+                },
+                scrollBehavior = scroll,
+            )
+        },
     ) { padding ->
         if (saved.isEmpty()) {
             Column(Modifier.padding(padding)) {

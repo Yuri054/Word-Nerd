@@ -3,14 +3,19 @@ package com.wordnerd.dictionary
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.wordnerd.dictionary.data.ALL_WORDS
 import com.wordnerd.dictionary.data.Category
 import com.wordnerd.dictionary.data.FavoritesRepository
 import com.wordnerd.dictionary.data.HistoryEntry
 import com.wordnerd.dictionary.data.HistoryRepository
 import com.wordnerd.dictionary.data.DailyNotificationSettings
 import com.wordnerd.dictionary.data.SettingsRepository
+import com.wordnerd.dictionary.data.UserLexicon
+import com.wordnerd.dictionary.data.UserWordsRepository
 import com.wordnerd.dictionary.data.Word
+import com.wordnerd.dictionary.data.WordDraft
+import com.wordnerd.dictionary.data.isBuiltInWord
+import com.wordnerd.dictionary.data.lexicon
+import com.wordnerd.dictionary.data.mergeLexicon
 import com.wordnerd.dictionary.data.wordOfTheDay
 import com.wordnerd.dictionary.notifications.DailyWordNotifier
 import com.wordnerd.dictionary.update.UpdateChecker
@@ -36,6 +41,44 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
         repo.favorites.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     val wordOfTheDay: Word = wordOfTheDay()
+
+    // ── Words the user added ──
+    private val userRepo = UserWordsRepository(app)
+    val userWords: StateFlow<List<Word>> = UserLexicon.words
+
+    init {
+        viewModelScope.launch { userRepo.words.collect { UserLexicon.set(it) } }
+    }
+
+    /** The word being reviewed on the Add word screen. */
+    private val _draft = MutableStateFlow(WordDraft())
+    val draft: StateFlow<WordDraft> = _draft.asStateFlow()
+    fun startDraft(draft: WordDraft) { _draft.value = draft }
+    fun updateDraft(draft: WordDraft) { _draft.value = draft }
+
+    sealed interface SaveResult {
+        data class Saved(val word: Word) : SaveResult
+        data class AlreadyBuiltIn(val id: String) : SaveResult
+        data object Invalid : SaveResult
+    }
+
+    /** Saves the current draft as one of the user's words. */
+    suspend fun saveDraft(): SaveResult {
+        val word = _draft.value.toWord()
+        if (word.word.isEmpty() || word.definition.isEmpty()) return SaveResult.Invalid
+        if (isBuiltInWord(word.id)) return SaveResult.AlreadyBuiltIn(word.id)
+        userRepo.save(word)
+        // Make it visible to wordById() straight away, before DataStore re-emits.
+        UserLexicon.set(UserLexicon.words.value.filter { it.id != word.id } + word)
+        _draft.value = WordDraft()
+        return SaveResult.Saved(word)
+    }
+
+    fun removeUserWord(id: String) = viewModelScope.launch {
+        userRepo.remove(id)
+        UserLexicon.set(UserLexicon.words.value.filter { it.id != id })
+        if (id in favorites.value) repo.toggle(id)
+    }
 
     // ── Word of the day history ──
     private val historyRepo = HistoryRepository(app)
@@ -171,7 +214,7 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
 
     fun shuffle() { _discover.value = pickRandom(exclude = _discover.value) }
 
-    private fun pickRandom(exclude: Word): Word = ALL_WORDS.filter { it != exclude }.random()
+    private fun pickRandom(exclude: Word): Word = lexicon().filter { it != exclude }.random()
 
     // ── Browse ──
     private val _query = MutableStateFlow("")
@@ -182,9 +225,9 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
     fun setQuery(q: String) { _query.value = q }
     fun setCategory(c: Category?) { _category.value = c }
 
-    val results: StateFlow<List<Word>> = combine(_query, _category) { q, c ->
+    val results: StateFlow<List<Word>> = combine(_query, _category, UserLexicon.words) { q, c, mine ->
         val needle = q.trim()
-        val inCategory = ALL_WORDS.filter { c == null || it.category == c }
+        val inCategory = mergeLexicon(mine).filter { c == null || it.category == c }
         if (needle.isEmpty()) return@combine inCategory
         // Rank: headword prefix, headword substring, definition, then origin
         // (so "Yiddish" or "Greek" finds words by where they come from).
@@ -197,7 +240,7 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
                 else -> null
             }?.let { rank -> rank to w }
         }.sortedBy { it.first }.map { it.second }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, ALL_WORDS)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, lexicon())
 
     fun toggleFavorite(id: String) = viewModelScope.launch { repo.toggle(id) }
 }
