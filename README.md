@@ -22,6 +22,11 @@ Compose and Material 3 (Material You), in the style of Google's own apps.
 - **Word pages**: pronunciation (tap the speaker to hear it read aloud), part of speech,
   definition, an example sentence, origin/etymology, and related words.
 - **Saved**: bookmark favourites; they are kept on the device with DataStore.
+- **My Words**: add your own words (the + on the Saved tab), or send words you meet
+  while reading from [Buchmory](https://github.com/Yuri054/Buchmory). Other apps can
+  offer a word with the `io.github.yuri054.wordnerd.ADD_WORD` intent (string extras
+  `word`, `pronunciation`, `part_of_speech`, `definition`, `origin`, `example`, `source`);
+  Word Nerd shows it for review before saving.
 - **Daily word notification** (Settings, gear icon on Today): turn it on, pick a time,
   and get the word of the day every day; tapping it opens the word. Asks for the
   notification permission on Android 13+, and keeps its schedule through reboots.
