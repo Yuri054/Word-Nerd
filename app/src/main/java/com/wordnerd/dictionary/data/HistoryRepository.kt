@@ -2,7 +2,6 @@ package com.wordnerd.dictionary.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -17,7 +16,7 @@ data class HistoryEntry(val date: LocalDate, val word: Word)
  * changes in a later update. Stored as "yyyy-mm-dd|wordId" strings.
  */
 class HistoryRepository(private val context: Context) {
-    private val key = stringSetPreferencesKey("wotd_history")
+    private val key = PrefKeys.HISTORY
 
     /** Newest first. Entries whose word no longer exists are skipped. */
     val entries: Flow<List<HistoryEntry>> = context.dataStore.data.map { prefs ->

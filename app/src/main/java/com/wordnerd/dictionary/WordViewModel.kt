@@ -1,8 +1,11 @@
 package com.wordnerd.dictionary
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wordnerd.dictionary.data.BackupFormatException
+import com.wordnerd.dictionary.data.BackupRepository
 import com.wordnerd.dictionary.data.Category
 import com.wordnerd.dictionary.data.FavoritesRepository
 import com.wordnerd.dictionary.data.HistoryEntry
@@ -31,6 +34,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
 private const val AUTO_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L
 
@@ -90,7 +95,47 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
         if (id in favorites.value) repo.toggle(id)
     }
 
-    // ── Word of the day history ──
+    // ── Backup ──
+    private val backupRepo = BackupRepository(app)
+
+    /** Writes a backup to [uri] (from the system file picker). [onDone] gets a message to show. */
+    fun exportBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val message = runCatching {
+            val json = backupRepo.export()
+            withContext(Dispatchers.IO) {
+                val out = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                    ?: error("no stream")
+                out.use { it.write(json.toByteArray()) }
+            }
+            "Backup saved"
+        }.getOrElse { "Couldn't save the backup" }
+        onDone(message)
+    }
+
+    /** Merges the backup at [uri] into the app's data. [onDone] gets a message to show. */
+    fun restoreBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val message = try {
+            val json = withContext(Dispatchers.IO) {
+                val input = getApplication<Application>().contentResolver.openInputStream(uri)
+                    ?: error("no stream")
+                // A real backup is a few hundred KB at most; don't read anything huge.
+                input.use { String(it.readNBytesCompat(MAX_BACKUP_BYTES)) }
+            }
+            val s = backupRepo.restore(json)
+            if (s.nothingNew) "Everything in that backup is already here"
+            else listOfNotNull(
+                s.saved.takeIf { it > 0 }?.let { "$it saved" },
+                s.myWords.takeIf { it > 0 }?.let { "$it of your words" },
+                s.historyDays.takeIf { it > 0 }?.let { "$it days of history" },
+            ).joinToString(", ", prefix = "Restored ")
+        } catch (e: BackupFormatException) {
+            e.message ?: "That file isn't a Word Nerd backup"
+        } catch (e: Exception) {
+            "Couldn't read that file"
+        }
+        onDone(message)
+    }
+
     private val historyRepo = HistoryRepository(app)
 
     /** Past days only (today is shown in the hero card), newest first. */
@@ -253,4 +298,18 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, lexicon())
 
     fun toggleFavorite(id: String) = viewModelScope.launch { repo.toggle(id) }
+}
+
+private const val MAX_BACKUP_BYTES = 8 * 1024 * 1024
+
+/** InputStream.readNBytes needs API 33; minSdk is 26. */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(16 * 1024)
+    while (out.size() < limit) {
+        val n = read(buf, 0, minOf(buf.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
 }

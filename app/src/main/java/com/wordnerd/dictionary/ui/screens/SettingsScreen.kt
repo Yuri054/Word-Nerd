@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -31,6 +33,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.wordnerd.dictionary.WordViewModel
+import com.wordnerd.dictionary.data.BackupRepository
+import kotlinx.coroutines.launch
 import com.wordnerd.dictionary.notifications.DailyWordNotifier
 import com.wordnerd.dictionary.update.UpdateChecker
 import com.wordnerd.dictionary.update.UpdateInstaller
@@ -69,6 +76,19 @@ fun SettingsScreen(vm: WordViewModel, onBack: () -> Unit) {
     val autoUpdate by vm.autoUpdateCheck.collectAsState()
     var canPost by remember { mutableStateOf(DailyWordNotifier.canPost(context)) }
     var showPicker by remember { mutableStateOf(false) }
+    val favorites by vm.favorites.collectAsState()
+    val myWords by vm.userWords.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val toast: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> if (uri != null) vm.exportBackup(uri, toast) }
+    val restoreLauncher = rememberLauncherForActivityResult(
+        // Some file managers don't label .json files, so accept anything and check it.
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.restoreBackup(uri, toast) }
 
     // Re-check when returning from the system notification settings.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -95,6 +115,7 @@ fun SettingsScreen(vm: WordViewModel, onBack: () -> Unit) {
         .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text("Settings") },
@@ -155,6 +176,31 @@ fun SettingsScreen(vm: WordViewModel, onBack: () -> Unit) {
                     supportingContent = { Text("Tap to allow them in system settings") },
                 )
             }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Text(
+                "Backup",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+            )
+            ListItem(
+                modifier = Modifier.clickable { exportLauncher.launch(BackupRepository.fileName()) },
+                leadingContent = { Icon(Icons.Outlined.FileUpload, contentDescription = null) },
+                headlineContent = { Text("Export backup") },
+                supportingContent = {
+                    Text(
+                        "${countOf(favorites.size, "saved word")}, ${countOf(myWords.size, "word")} of your own " +
+                            "(including from Buchmory) and your word of the day history",
+                    )
+                },
+            )
+            ListItem(
+                modifier = Modifier.clickable { restoreLauncher.launch(arrayOf("*/*")) },
+                leadingContent = { Icon(Icons.Outlined.FileDownload, contentDescription = null) },
+                headlineContent = { Text("Restore from backup") },
+                supportingContent = { Text("Adds what's in the file. Nothing here is deleted") },
+            )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(
@@ -237,3 +283,5 @@ fun SettingsScreen(vm: WordViewModel, onBack: () -> Unit) {
         )
     }
 }
+
+private fun countOf(n: Int, noun: String) = "$n $noun" + if (n == 1) "" else "s"

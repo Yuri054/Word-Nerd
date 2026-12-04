@@ -1,0 +1,3 @@
+Back up your words:
+• Settings → Backup exports your saved words, your own words (including ones from Buchmory) and your word of the day history to a file
+• Restore adds a backup back in, without deleting anything

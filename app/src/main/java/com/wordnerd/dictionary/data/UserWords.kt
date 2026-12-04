@@ -3,7 +3,6 @@ package com.wordnerd.dictionary.data
 import android.content.Context
 import android.content.Intent
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +23,7 @@ object UserLexicon {
 
 /** Stores words the user added (by hand or from Buchmory) in DataStore as JSON. */
 class UserWordsRepository(private val context: Context) {
-    private val key = stringPreferencesKey("user_words")
+    private val key = PrefKeys.USER_WORDS
 
     val words: Flow<List<Word>> = context.dataStore.data.map { decode(it[key]) }
 
