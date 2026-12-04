@@ -35,6 +35,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Today's word and saved words, read-only, for the other Gildroid apps.
+             The provider itself checks that the caller is signed with the Gildroid key. -->
+        <provider
+            android:name=".data.WordsProvider"
+            android:authorities="io.github.yuri054.wordnerd.words"
+            android:exported="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
