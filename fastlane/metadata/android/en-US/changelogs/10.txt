@@ -1,1 +1,3 @@
-- Scribidib can now suggest today's word or one of your saved words to use in your journal. Word Nerd shares them only with Gildroid apps, and only to read.
+Words for your journal:
+• Scribidib can now suggest today's word, or one of your saved words, to use in your writing
+• Word Nerd shares them only with Gildroid apps, and only to read
