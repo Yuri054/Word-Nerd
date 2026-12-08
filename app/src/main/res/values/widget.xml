@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#FFF4FBFA</color>
+    <color name="widget_text">#FF1C1B1F</color>
+    <color name="widget_text_dim">#FF5F5B63</color>
+    <color name="widget_accent">#FF006A6A</color>
+    <color name="widget_track">#33006A6A</color>
+    <color name="widget_chip">#26006A6A</color>
+    <color name="widget_on_chip">#FF006A6A</color>
+    <dimen name="widget_radius">24dp</dimen>
+    <string name="widget_description">The word of the day</string>
+</resources>

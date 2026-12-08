@@ -1,0 +1,4 @@
+A home-screen widget with the word of the day:
+• Hold the home screen, tap Widgets and find Word Nerd
+• Shows the word, how to say it, and what it means, with your streak
+• Tap it to open the word

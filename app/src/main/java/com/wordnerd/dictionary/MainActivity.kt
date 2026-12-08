@@ -1,5 +1,7 @@
 package com.wordnerd.dictionary
 
+import com.wordnerd.dictionary.widget.GildroidWidget
+import com.wordnerd.dictionary.widget.WordNerdWidget
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -77,6 +79,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.onAppResumed()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Opening the app counts toward the streak; show it on the home-screen widget.
+        GildroidWidget.refresh(this, WordNerdWidget::class.java)
     }
 
     public override fun onNewIntent(intent: Intent) {

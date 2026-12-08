@@ -27,6 +27,8 @@ Compose and Material 3 (Material You), in the style of Google's own apps.
   offer a word with the `io.github.yuri054.wordnerd.ADD_WORD` intent (string extras
   `word`, `pronunciation`, `part_of_speech`, `definition`, `origin`, `example`, `source`);
   Word Nerd shows it for review before saving.
+- **Widget**: the word of the day on the home screen, with its pronunciation, meaning
+  and your streak; tap it to open the word.
 - **Daily word notification** (Settings, gear icon on Today): turn it on, pick a time,
   and get the word of the day every day; tapping it opens the word. Asks for the
   notification permission on Android 13+, and keeps its schedule through reboots.
