@@ -258,6 +258,8 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Called when the app returns to the foreground: finish an install that was waiting on permission. */
     fun onAppResumed() {
+        // A day you opened Word Nerd, for your streak on Gildroid Home.
+        viewModelScope.launch { runCatching { com.wordnerd.dictionary.data.Visits.record(getApplication()) } }
         if (awaitingInstallPermission && UpdateInstaller.canInstall(getApplication())) {
             awaitingInstallPermission = false
             installUpdate()
