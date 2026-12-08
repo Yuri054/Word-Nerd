@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.yuri054.wordnerd"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
     }
 
     // Optional release signing for your own GitHub releases. Put a keystore.properties

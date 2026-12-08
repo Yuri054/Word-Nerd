@@ -1,0 +1,4 @@
+Your word-of-the-day streak now shows on Gildroid Home's new Today page:
+• Counts the days you open Word Nerd and see the day's word, starting from this update
+• Shows your best streak and whether you've seen today's word
+• Only the numbers are shared, and only with Gildroid apps
