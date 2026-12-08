@@ -59,6 +59,7 @@ import com.wordnerd.dictionary.WordViewModel
 import com.wordnerd.dictionary.data.BackupRepository
 import kotlinx.coroutines.launch
 import com.wordnerd.dictionary.notifications.DailyWordNotifier
+import com.wordnerd.dictionary.update.GildroidManager
 import com.wordnerd.dictionary.update.UpdateChecker
 import com.wordnerd.dictionary.update.UpdateInstaller
 import com.wordnerd.dictionary.update.UpdateState
@@ -90,10 +91,16 @@ fun SettingsScreen(vm: WordViewModel, onBack: () -> Unit) {
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) vm.restoreBackup(uri, toast) }
 
-    // Re-check when returning from the system notification settings.
+    // Updates are left to Gildroid Manager when it's installed.
+    var managed by remember { mutableStateOf(GildroidManager.isInstalled(context)) }
+
+    // Re-check when returning from the system notification settings, or from installing the manager.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { canPost = DailyWordNotifier.canPost(context) }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            canPost = DailyWordNotifier.canPost(context)
+            managed = GildroidManager.isInstalled(context)
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -209,51 +216,60 @@ fun SettingsScreen(vm: WordViewModel, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
             )
-            val busy = update is UpdateState.Checking || update is UpdateState.Downloading
-            ListItem(
-                modifier = Modifier.clickable(enabled = !busy) {
-                    when (update) {
-                        is UpdateState.Available -> vm.downloadUpdate()
-                        is UpdateState.ReadyToInstall -> vm.installUpdate()
-                        else -> vm.checkForUpdates()
-                    }
-                },
-                leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
-                headlineContent = {
-                    Text(
-                        when (val u = update) {
-                            is UpdateState.Available -> "Update to version ${u.release.version}"
-                            is UpdateState.ReadyToInstall -> "Install version ${u.release.version}"
-                            else -> "Check for updates"
-                        },
-                    )
-                },
-                supportingContent = {
-                    Text(
-                        when (val u = update) {
-                            UpdateState.Idle -> "You have version ${vm.currentVersion}"
-                            UpdateState.Checking -> "Checking GitHub…"
-                            UpdateState.UpToDate -> "You're on the latest version (${vm.currentVersion})"
-                            is UpdateState.Available -> "A new version is ready to download"
-                            is UpdateState.Downloading -> "Downloading… ${(u.progress * 100).toInt()}%"
-                            is UpdateState.ReadyToInstall ->
-                                if (UpdateInstaller.canInstall(context)) "Downloaded — tap to install"
-                                else "Allow Word Nerd to install updates, then tap here"
-                            is UpdateState.Failed -> u.message
-                        },
-                    )
-                },
-                trailingContent = {
-                    if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-                },
-            )
-            ListItem(
-                modifier = Modifier.clickable { vm.setAutoUpdateCheck(!autoUpdate) },
-                leadingContent = { Icon(Icons.Outlined.Autorenew, contentDescription = null) },
-                headlineContent = { Text("Check automatically") },
-                supportingContent = { Text("Look for a new version when you open the app") },
-                trailingContent = { Switch(checked = autoUpdate, onCheckedChange = vm::setAutoUpdateCheck) },
-            )
+            if (managed) {
+                ListItem(
+                    modifier = Modifier.clickable { GildroidManager.open(context) },
+                    leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                    headlineContent = { Text("Updates come from Gildroid Manager") },
+                    supportingContent = { Text("You have version ${vm.currentVersion}. Tap to open Gildroid Manager") },
+                )
+            } else {
+                val busy = update is UpdateState.Checking || update is UpdateState.Downloading
+                ListItem(
+                    modifier = Modifier.clickable(enabled = !busy) {
+                        when (update) {
+                            is UpdateState.Available -> vm.downloadUpdate()
+                            is UpdateState.ReadyToInstall -> vm.installUpdate()
+                            else -> vm.checkForUpdates()
+                        }
+                    },
+                    leadingContent = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
+                    headlineContent = {
+                        Text(
+                            when (val u = update) {
+                                is UpdateState.Available -> "Update to version ${u.release.version}"
+                                is UpdateState.ReadyToInstall -> "Install version ${u.release.version}"
+                                else -> "Check for updates"
+                            },
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            when (val u = update) {
+                                UpdateState.Idle -> "You have version ${vm.currentVersion}"
+                                UpdateState.Checking -> "Checking GitHub…"
+                                UpdateState.UpToDate -> "You're on the latest version (${vm.currentVersion})"
+                                is UpdateState.Available -> "A new version is ready to download"
+                                is UpdateState.Downloading -> "Downloading… ${(u.progress * 100).toInt()}%"
+                                is UpdateState.ReadyToInstall ->
+                                    if (UpdateInstaller.canInstall(context)) "Downloaded — tap to install"
+                                    else "Allow Word Nerd to install updates, then tap here"
+                                is UpdateState.Failed -> u.message
+                            },
+                        )
+                    },
+                    trailingContent = {
+                        if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                    },
+                )
+                ListItem(
+                    modifier = Modifier.clickable { vm.setAutoUpdateCheck(!autoUpdate) },
+                    leadingContent = { Icon(Icons.Outlined.Autorenew, contentDescription = null) },
+                    headlineContent = { Text("Check automatically") },
+                    supportingContent = { Text("Look for a new version when you open the app") },
+                    trailingContent = { Switch(checked = autoUpdate, onCheckedChange = vm::setAutoUpdateCheck) },
+                )
+            }
             ListItem(
                 modifier = Modifier.clickable { UpdateInstaller.openInBrowser(context, UpdateChecker.RELEASES_PAGE) },
                 leadingContent = { Icon(Icons.Outlined.Code, contentDescription = null) },

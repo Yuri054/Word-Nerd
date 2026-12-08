@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
+        <!-- Gildroid Manager: when it's installed, updates are left to it. -->
+        <package android:name="io.github.yuri054.gildroid" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>

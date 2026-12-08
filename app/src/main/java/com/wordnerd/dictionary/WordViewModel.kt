@@ -21,6 +21,7 @@ import com.wordnerd.dictionary.data.lexicon
 import com.wordnerd.dictionary.data.mergeLexicon
 import com.wordnerd.dictionary.data.wordOfTheDay
 import com.wordnerd.dictionary.notifications.DailyWordNotifier
+import com.wordnerd.dictionary.update.GildroidManager
 import com.wordnerd.dictionary.update.UpdateChecker
 import com.wordnerd.dictionary.update.UpdateInstaller
 import com.wordnerd.dictionary.update.UpdateState
@@ -196,7 +197,7 @@ class WordViewModel(app: Application) : AndroidViewModel(app) {
         UpdateInstaller.cleanUp(app)
         viewModelScope.launch {
             val due = System.currentTimeMillis() - settingsRepo.lastUpdateCheck() > AUTO_CHECK_INTERVAL_MS
-            if (settingsRepo.autoUpdateCheck.first() && due) checkForUpdates(manual = false)
+            if (settingsRepo.autoUpdateCheck.first() && due && !GildroidManager.isInstalled(app)) checkForUpdates(manual = false)
         }
     }
 

@@ -1,0 +1,4 @@
+Updates are left to Gildroid Manager when it's installed:
+• No more update banner or second update prompt from Word Nerd itself
+• Settings → App updates opens Gildroid Manager instead
+• Without Gildroid Manager, Word Nerd still updates itself as before

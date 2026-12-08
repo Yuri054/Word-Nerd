@@ -31,7 +31,8 @@ Compose and Material 3 (Material You), in the style of Google's own apps.
   and get the word of the day every day; tapping it opens the word. Asks for the
   notification permission on Android 13+, and keeps its schedule through reboots.
 - **Updates itself from GitHub Releases**: a banner on Today when a new version is out,
-  with download progress and one-tap install. Can be turned off in Settings.
+  with download progress and one-tap install. Can be turned off in Settings. When
+  Gildroid Manager is installed, Word Nerd leaves updates to it instead.
 - Copy and share any word.
 - Material You dynamic color on Android 12+ (with a teal fallback palette), dark theme,
   edge-to-edge, splash screen, and a themed adaptive icon.
@@ -48,7 +49,8 @@ recorded once in old texts are left out.
 Download the latest `WordNerd-x.y.apk` from
 [Releases](https://github.com/Yuri054/Word-Nerd/releases) (Android 8.0 or later).
 After that, the app updates itself: it checks GitHub for new releases (Settings → App
-updates), downloads the APK and hands it to Android's installer.
+updates), downloads the APK and hands it to Android's installer. If Gildroid Manager is
+installed, updates come from there instead.
 
 ## Build
 Requires JDK 17+ and the Android SDK (platform 35).
