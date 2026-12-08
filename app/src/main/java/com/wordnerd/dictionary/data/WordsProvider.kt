@@ -2,18 +2,13 @@ package com.wordnerd.dictionary.data
 
 import android.content.ContentProvider
 import android.content.ContentValues
-import android.content.Context
-import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
-import android.os.Binder
-import android.os.Build
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import java.security.MessageDigest
 import java.time.LocalDate
 
 /**
@@ -35,34 +30,13 @@ class WordsProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor? {
         val context = context ?: return null
-        if (!callerIsGildroid(context)) throw SecurityException("Only Gildroid apps can read Word Nerd's words.")
+        if (!GildroidCallers.isGildroid(context)) throw SecurityException("Only Gildroid apps can read Word Nerd's words.")
         if (uri.pathSegments.firstOrNull() != PATH) return null
         val prefs = runBlocking { context.dataStore.data.first() }
         val favorites = prefs[stringSetPreferencesKey("favorites")].orEmpty()
         val mine = UserWordsRepository.decode(prefs[stringPreferencesKey("user_words")])
         return rows(wordOfTheDay(LocalDate.now()), savedWords(favorites, mine))
     }
-
-    private fun callerIsGildroid(context: Context): Boolean {
-        val uid = Binder.getCallingUid()
-        if (uid == android.os.Process.myUid()) return true
-        val pm = context.packageManager
-        return pm.getPackagesForUid(uid).orEmpty().any { pkg ->
-            certificates(pm, pkg).any { it in GILDROID_KEYS }
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun certificates(pm: PackageManager, pkg: String): List<String> = runCatching {
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.let {
-                if (it.hasMultipleSigners()) it.apkContentsSigners else it.signingCertificateHistory
-            }
-        } else {
-            pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures
-        }
-        signatures.orEmpty().map { sha256(it.toByteArray()) }
-    }.getOrDefault(emptyList())
 
     override fun getType(uri: Uri) = "vnd.android.cursor.dir/vnd.$AUTHORITY.word"
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null
@@ -74,10 +48,6 @@ class WordsProvider : ContentProvider() {
         const val PATH = "words"
         val COLUMNS = arrayOf("word", "part_of_speech", "definition", "example", "kind")
 
-        /** SHA-256 of the certificate the Gildroid apps (Gildroid Manager, Scribidib) are signed with. */
-        private val GILDROID_KEYS = setOf(
-            "26dbc4dcac6dcecabcb4f47668291bf9043058f9beebeff8f770b162bd5f7c99",
-        )
 
         /** Saved words, in the order Word Nerd's Saved tab shows them. */
         fun savedWords(favorites: Set<String>, mine: List<Word>): List<Word> =
@@ -88,7 +58,5 @@ class WordsProvider : ContentProvider() {
             saved.forEach { addRow(arrayOf(it.word, it.partOfSpeech, it.definition, it.example, "saved")) }
         }
 
-        private fun sha256(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 }

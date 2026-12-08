@@ -17,6 +17,7 @@ class ProgressProvider : ContentProvider() {
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
         val context = context ?: return MatrixCursor(COLUMNS)
+        if (!GildroidCallers.isGildroid(context)) throw SecurityException("Only Gildroid apps can read this.")
         val today = LocalDate.now()
         val days = runCatching { runBlocking { Visits.days(context) } }.getOrDefault(emptySet())
         val seen = today in days
