@@ -28,18 +28,9 @@ object Visits {
     suspend fun days(context: Context): Set<LocalDate> =
         context.dataStore.data.first()[KEY].orEmpty().mapNotNullTo(HashSet()) { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-    /** Days in a row up to today, or up to yesterday if not yet today. */
-    fun streak(days: Set<LocalDate>, today: LocalDate): Int {
-        var d = if (today in days) today else today.minusDays(1)
-        var n = 0
-        while (d in days) { n++; d = d.minusDays(1) }
-        return n
-    }
+    /** The days visited in the streak running up to today: forgiving, see [Streaks]. */
+    fun streak(days: Set<LocalDate>, today: LocalDate): Int = Streaks.current(days, today)
 
-    /** The most days in a row ever. */
-    fun longest(days: Set<LocalDate>): Int = days.filter { it.minusDays(1) !in days }.maxOfOrNull { start ->
-        var n = 0
-        while (start.plusDays(n.toLong()) in days) n++
-        n
-    } ?: 0
+    /** The longest streak ever. */
+    fun longest(days: Set<LocalDate>): Int = Streaks.longest(days)
 }

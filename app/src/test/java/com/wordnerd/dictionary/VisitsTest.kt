@@ -13,7 +13,10 @@ class VisitsTest {
     fun streakCountsUpToTodayOrYesterday() {
         assertEquals(2, Visits.streak(days, d.plusDays(7)))
         assertEquals(2, Visits.streak(days, d.plusDays(8)))
-        assertEquals(0, Visits.streak(days, d.plusDays(9)))
+        // Two missed days are forgiven; a third ends it.
+        assertEquals(2, Visits.streak(days, d.plusDays(9)))
+        assertEquals(2, Visits.streak(days, d.plusDays(10)))
+        assertEquals(0, Visits.streak(days, d.plusDays(11)))
     }
 
     @Test
